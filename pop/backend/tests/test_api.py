@@ -59,7 +59,8 @@ async def test_valid_reading_ingestion_and_centre_retrieval(
     assert centre_resp.status_code == 200
     dossier = centre_resp.json()
     assert len(dossier["cameras"]) == 2
-    assert dossier["cameras"][0]["latest_reading"]["stable_count"] == 16
+    camera_data = next(cam for cam in dossier["cameras"] if cam["id"] == str(camera.id))
+    assert camera_data["latest_reading"]["stable_count"] == 16
 
     # Verify reading shows up on GET /api/v1/centres list
     list_resp = await client.get(
