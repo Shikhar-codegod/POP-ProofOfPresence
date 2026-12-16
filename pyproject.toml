@@ -1,10 +1,12 @@
 [tool.ruff]
 line-length = 120
 target-version = "py311"
+src = [".", "pop/backend", "pop/edge", "backend", "edge"]
 exclude = [
     ".git",
     ".venv",
     "__pycache__",
+    "pop/backend/alembic/versions",
     "backend/alembic/versions",
     "alembic/versions",
 ]
@@ -27,8 +29,8 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
-"app/models/__init__.py" = ["F401"]
-"alembic/env.py" = ["F401"]
+"**/app/models/__init__.py" = ["F401"]
+"**/alembic/env.py" = ["F401"]
 
 [tool.pytest.ini_options]
 pythonpath = [
@@ -37,3 +39,9 @@ pythonpath = [
     "backend",
     "edge",
 ]
+
+[tool.pyrefly]
+python-version = "3.11"
+python-interpreter-path = "pop/edge/.venv/Scripts/python.exe"
+search-path = [".", "pop/edge", "pop/backend", "pop/backend/.venv/Lib/site-packages"]
+project-excludes = ["pop/edge/.venv/**", "pop/backend/.venv/**", "pop/backend/alembic/versions/**"]

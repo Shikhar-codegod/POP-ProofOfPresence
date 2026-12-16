@@ -28,3 +28,9 @@ ignore = [
 "__init__.py" = ["F401"]
 "app/models/__init__.py" = ["F401"]
 "alembic/env.py" = ["F401"]
+
+[tool.pyrefly]
+python-version = "3.11"
+python-interpreter-path = ".venv/Scripts/python.exe"
+search-path = [".", "..", "../edge"]
+project-excludes = ["alembic/versions/**", ".venv/**"]

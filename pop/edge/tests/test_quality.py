@@ -1,6 +1,7 @@
 """Unit tests for edge CCTV image quality scoring."""
 
 import numpy as np
+
 from quality import compute_frame_quality
 
 

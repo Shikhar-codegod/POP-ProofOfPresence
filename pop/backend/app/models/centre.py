@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.attendance_record import AttendanceRecord
     from app.models.camera import Camera
     from app.models.device_key import DeviceKey
+    from app.models.flag import Flag
     from app.models.reading import Reading
     from app.models.sanctioned_inventory import SanctionedInventory
 
@@ -43,6 +44,9 @@ class Centre(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     )
     attendance_records: Mapped[list["AttendanceRecord"]] = relationship(
         "AttendanceRecord", back_populates="centre", cascade="all, delete-orphan", lazy="selectin"
+    )
+    flags: Mapped[list["Flag"]] = relationship(
+        "Flag", back_populates="centre", cascade="all, delete-orphan"
     )
 
     def __repr__(self) -> str:

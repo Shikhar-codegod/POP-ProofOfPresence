@@ -13,6 +13,9 @@ import logging
 import random
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy import delete
 
 from app.core.database import SyncSessionLocal
 from app.core.security import generate_raw_device_key, get_password_hash, hash_device_key
@@ -23,7 +26,6 @@ from app.models.device_key import DeviceKey
 from app.models.reading import Reading
 from app.models.sanctioned_inventory import SanctionedInventory
 from app.models.user import User, UserRole
-from sqlalchemy import delete
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("pop.seed")
@@ -72,7 +74,7 @@ def seed_database() -> None:
         session.commit()
 
         # 3. Seed Centres metadata
-        centres_data = [
+        centres_data: list[dict[str, Any]] = [
             {
                 "id": uuid.UUID("a1000000-0000-4000-8000-000000000001"),
                 "name": "PMKK Gurugram - Technology & Green Skills Hub",

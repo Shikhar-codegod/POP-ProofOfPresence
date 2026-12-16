@@ -11,6 +11,7 @@ Renders an annotated classroom environment with:
 import argparse
 import logging
 import os
+
 import cv2
 import numpy as np
 
@@ -68,7 +69,7 @@ def generate_classroom_clip(
         str: Absolute path to the generated MP4 file.
     """
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
-    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    fourcc = cv2.VideoWriter.fourcc(*"mp4v")
     out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
 
     if not out.isOpened():

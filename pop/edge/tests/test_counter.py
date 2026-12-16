@@ -1,6 +1,7 @@
 """Unit tests for edge counting, trainer exclusion, and rolling median filtering."""
 
 import pytest
+
 from counter import (
     RollingMedianFilter,
     compute_headcount,
