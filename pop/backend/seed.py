@@ -13,6 +13,7 @@ import logging
 import random
 import uuid
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import delete
 
@@ -73,7 +74,7 @@ def seed_database() -> None:
         session.commit()
 
         # 3. Seed Centres metadata
-        centres_data = [
+        centres_data: list[dict[str, Any]] = [
             {
                 "id": uuid.UUID("a1000000-0000-4000-8000-000000000001"),
                 "name": "PMKK Gurugram - Technology & Green Skills Hub",

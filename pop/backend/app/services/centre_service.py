@@ -159,6 +159,8 @@ async def get_centre_by_id(
                 rtsp_url=cam.rtsp_url,
                 location_description=cam.location_description,
                 is_active=cam.is_active,
+                coverage_type=cam.coverage_type,
+                coverage_zone=cam.coverage_zone,
                 latest_reading=cam_latest,
             )
         )

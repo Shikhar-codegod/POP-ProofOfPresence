@@ -4,15 +4,20 @@ Serves core API routes, interactive Swagger/ReDoc documentation, and health chec
 """
 
 import logging
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.attendance import router as attendance_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.camera_health import router as camera_health_router
 from app.api.v1.centres import router as centres_router
+from app.api.v1.flags import router as flags_router
 from app.api.v1.readings import router as readings_router
+from app.api.v1.tasks import router as tasks_router
 
 # Configure structured application logger
 logging.basicConfig(
@@ -20,6 +25,14 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
 logger = logging.getLogger("pop.backend")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Execute startup routines, connection pool checks, and graceful shutdown."""
+    logger.info("Starting POP Backend API service v1.0.0")
+    yield
+    logger.info("Shutting down POP Backend API service")
+
 
 app = FastAPI(
     title="ProofOfPresence (POP) API",
@@ -31,6 +44,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
+    lifespan=lifespan,
 )
 
 # Configure CORS
@@ -45,19 +59,11 @@ app.add_middleware(
 # Register v1 routers
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(centres_router, prefix="/api/v1")
+app.include_router(flags_router, prefix="/api/v1")
+app.include_router(attendance_router, prefix="/api/v1")
 app.include_router(readings_router, prefix="/api/v1")
-
-
-@app.on_event("startup")
-async def startup_event() -> None:
-    """Execute startup routines, connection pool checks, and logger initialization."""
-    logger.info("Starting POP Backend API service v1.0.0")
-
-
-@app.on_event("shutdown")
-async def shutdown_event() -> None:
-    """Execute graceful cleanup routines on service termination."""
-    logger.info("Shutting down POP Backend API service")
+app.include_router(camera_health_router, prefix="/api/v1")
+app.include_router(tasks_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["System"])

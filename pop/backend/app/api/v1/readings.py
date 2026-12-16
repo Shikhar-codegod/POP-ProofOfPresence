@@ -34,4 +34,4 @@ async def post_reading(
     else:
         response.status_code = status.HTTP_200_OK
 
-    return reading_record
+    return ReadingResponse.model_validate(reading_record)

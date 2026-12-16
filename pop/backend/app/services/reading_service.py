@@ -16,30 +16,15 @@ from app.schemas.reading import ReadingCreate
 logger = logging.getLogger("pop.services.readings")
 
 
-async def ingest_reading(
+async def validate_device_telemetry_target(
     db: AsyncSession,
-    reading_in: ReadingCreate,
     device_key: DeviceKey,
-) -> tuple[Reading, bool]:
-    """Validate and ingest an edge reading with strict idempotency and skew checks.
-
-    Args:
-        db: Asynchronous database session.
-        reading_in: Validated telemetry payload.
-        device_key: Authenticated DeviceKey record.
-
-    Returns:
-        Tuple[Reading, bool]: The reading entity and a boolean flag `is_new`
-        (True if freshly inserted, False if idempotent match).
-
-    Raises:
-        HTTPException:
-            - 400 if timestamp is unreasonably far in the future or timezone is missing.
-            - 403 if device key is not authorized for the specified centre or camera.
-            - 404 if camera or centre does not exist.
-    """
-    # 1. Validate device key authorization scope
-    if device_key.centre_id is not None and device_key.centre_id != reading_in.centre_id:
+    centre_id: object,
+    camera_id: object,
+    timestamp: datetime,
+) -> tuple[Camera, datetime]:
+    """Validate device key scope, future timestamp skew, and camera/centre ownership."""
+    if device_key.centre_id is not None and device_key.centre_id != centre_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
@@ -50,7 +35,7 @@ async def ingest_reading(
             },
         )
 
-    if device_key.camera_id is not None and device_key.camera_id != reading_in.camera_id:
+    if device_key.camera_id is not None and device_key.camera_id != camera_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={
@@ -61,16 +46,12 @@ async def ingest_reading(
             },
         )
 
-    # 2. Normalize and validate timestamp
-    reading_ts = reading_in.timestamp
-    if reading_ts.tzinfo is None:
-        reading_ts = reading_ts.replace(tzinfo=UTC)
-
+    ts_utc = timestamp.replace(tzinfo=UTC) if timestamp.tzinfo is None else timestamp.astimezone(UTC)
     now_utc = datetime.now(UTC)
     max_tolerated_future = now_utc + timedelta(seconds=settings.MAX_FUTURE_TIMESTAMP_SKEW_SECONDS)
-    if reading_ts > max_tolerated_future:
+    if ts_utc > max_tolerated_future:
         logger.warning(
-            f"Rejected reading with future timestamp: {reading_ts.isoformat()} > {max_tolerated_future.isoformat()}"
+            f"Rejected telemetry with future timestamp: {ts_utc.isoformat()} > {max_tolerated_future.isoformat()}"
         )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -78,35 +59,50 @@ async def ingest_reading(
                 "error": {
                     "code": "TIMESTAMP_FUTURE",
                     "message": (
-                        f"Timestamp {reading_ts.isoformat()} is unreasonably far in the future. "
+                        f"Timestamp {ts_utc.isoformat()} is unreasonably far in the future. "
                         f"Maximum allowed clock skew is {settings.MAX_FUTURE_TIMESTAMP_SKEW_SECONDS}s."
                     ),
                 }
             },
         )
 
-    # 3. Verify camera and centre existence
-    cam_query = select(Camera).where(Camera.id == reading_in.camera_id)
-    cam_res = await db.execute(cam_query)
+    cam_res = await db.execute(select(Camera).where(Camera.id == camera_id))
     camera = cam_res.scalar_one_or_none()
     if not camera:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail={"error": {"code": "CAMERA_NOT_FOUND", "message": f"Camera {reading_in.camera_id} does not exist."}},
+            detail={"error": {"code": "CAMERA_NOT_FOUND", "message": f"Camera {camera_id} does not exist."}},
         )
 
-    if camera.centre_id != reading_in.centre_id:
+    if camera.centre_id != centre_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail={
                 "error": {
                     "code": "CAMERA_CENTRE_MISMATCH",
-                    "message": f"Camera {reading_in.camera_id} belongs to a different centre than specified.",
+                    "message": f"Camera {camera_id} belongs to a different centre than specified.",
                 }
             },
         )
 
-    # 4. Check idempotency: unique constraint on (camera_id, timestamp)
+    return camera, ts_utc
+
+
+async def ingest_reading(
+    db: AsyncSession,
+    reading_in: ReadingCreate,
+    device_key: DeviceKey,
+) -> tuple[Reading, bool]:
+    """Validate and ingest an edge reading with strict idempotency and skew checks."""
+    camera, reading_ts = await validate_device_telemetry_target(
+        db=db,
+        device_key=device_key,
+        centre_id=reading_in.centre_id,
+        camera_id=reading_in.camera_id,
+        timestamp=reading_in.timestamp,
+    )
+
+    # Check idempotency: unique constraint on (camera_id, timestamp)
     existing_query = select(Reading).where(
         Reading.camera_id == reading_in.camera_id,
         Reading.timestamp == reading_ts,
@@ -121,7 +117,7 @@ async def ingest_reading(
         )
         return existing_reading, False
 
-    # 5. Insert fresh reading
+    # Insert fresh reading and track latest camera activity
     new_reading = Reading(
         centre_id=reading_in.centre_id,
         camera_id=reading_in.camera_id,
@@ -132,6 +128,10 @@ async def ingest_reading(
         frame_quality=reading_in.frame_quality,
     )
     db.add(new_reading)
+    if camera.last_telemetry_at is None or reading_ts > camera.last_telemetry_at:
+        camera.last_telemetry_at = reading_ts
+    if camera.last_seen_at is None or reading_ts > camera.last_seen_at:
+        camera.last_seen_at = reading_ts
     await db.flush()
     await db.refresh(new_reading)
 

@@ -69,6 +69,52 @@ services:
     networks:
       - pop_network
 
+  celery_worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: pop_celery_worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pop_user}:${POSTGRES_PASSWORD:-pop_password}@postgres:5432/${POSTGRES_DB:-pop_db}
+      - DATABASE_SYNC_URL=postgresql+psycopg2://${POSTGRES_USER:-pop_user}:${POSTGRES_PASSWORD:-pop_password}@postgres:5432/${POSTGRES_DB:-pop_db}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ../backend:/app
+    command: ["celery", "-A", "workers.celery_app:celery_app", "worker", "--loglevel=info"]
+    networks:
+      - pop_network
+
+  celery_beat:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: pop_celery_beat
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-pop_user}:${POSTGRES_PASSWORD:-pop_password}@postgres:5432/${POSTGRES_DB:-pop_db}
+      - DATABASE_SYNC_URL=postgresql+psycopg2://${POSTGRES_USER:-pop_user}:${POSTGRES_PASSWORD:-pop_password}@postgres:5432/${POSTGRES_DB:-pop_db}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ../backend:/app
+    command: ["celery", "-A", "workers.celery_app:celery_app", "beat", "--loglevel=info", "--schedule=/tmp/celerybeat-schedule"]
+    networks:
+      - pop_network
+
 volumes:
   postgres_data:
     driver: local

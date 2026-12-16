@@ -114,7 +114,7 @@ def compute_rolling_median(history: list[int], window_k: int) -> int:
     # For even length, take the mathematical mean and round
     mid1 = sorted_window[n // 2 - 1]
     mid2 = sorted_window[n // 2]
-    return int(round((mid1 + mid2) / 2.0))
+    return round((mid1 + mid2) / 2.0)
 
 
 class RollingMedianFilter:

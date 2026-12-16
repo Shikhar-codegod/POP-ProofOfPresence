@@ -67,7 +67,7 @@ def sample_video_frames(
                 logger.info(f"Reached configured max_frames limit: {max_frames}")
                 break
 
-            target_frame_idx = int(round(current_video_sec * fps))
+            target_frame_idx = round(current_video_sec * fps)
             if target_frame_idx >= total_frames and total_frames > 0:
                 logger.info("Reached end of video file timeline.")
                 break

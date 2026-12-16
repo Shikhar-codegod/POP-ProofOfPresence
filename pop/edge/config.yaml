@@ -49,6 +49,54 @@ backend:
   # Network retry configuration
   max_retries: 4
   backoff_factor: 1.5
+  timeout_sec: 8.0
+
+# Offline Persistent Delivery Queue (Module 2.6)
+offline_queue:
+  enabled: true
+  db_path: "output/edge_spool.db"
+  max_queue_size: 10000
+  warning_threshold_ratio: 0.80
+  initial_backoff_sec: 1.0
+  backoff_factor: 2.0
+  max_backoff_sec: 60.0
+  poll_interval_sec: 1.0
+  shutdown_drain_timeout_sec: 5.0
+
+# Equipment Proxy Detection (Module 2.5A)
+# Raw COCO visual proxies are preserved separately; specialized hardware remains UNVERIFIED downstream.
+equipment:
+  enabled: true
+  model_version: "coco-80-v1"
+  min_confidence: 0.45
+  low_confidence_floor: 0.25
+  cross_class_iou_threshold: 0.50
+  classes:
+    56: "chair"
+    62: "tv"
+    63: "laptop"
+  mutually_exclusive_groups:
+    - ["tv", "laptop"]
+
+# Camera Health & Anti-Tampering Detection (Module 2.9)
+camera_health:
+  enabled: true
+  health_url: null  # Optional override; defaults to sibling /api/v1/camera-health
+  black_luma_threshold: 18.0
+  black_pixel_intensity: 20
+  black_pixel_ratio_threshold: 0.92
+  sustained_black_frames: 3
+  blur_sharpness_threshold: 0.15
+  sustained_blur_frames: 3
+  obstruction_texture_std_threshold: 10.0
+  sustained_obstruction_frames: 3
+  scene_change_threshold: 0.45
+  sustained_scene_change_frames: 3
+  loop_window_size: 12
+  loop_max_period: 6
+  loop_hamming_tolerance: 2
+  loop_min_distinct_states: 2
+  loop_min_matches_floor: 4
 
 # Visual Artifacts & Logging
 output:

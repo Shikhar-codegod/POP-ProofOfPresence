@@ -8,7 +8,7 @@ import numpy as np
 logger = logging.getLogger("pop.edge.quality")
 
 
-def compute_frame_quality(frame: np.ndarray) -> tuple[float, float, float]:
+def compute_frame_quality(frame: np.ndarray | None) -> tuple[float, float, float]:
     """Compute normalized image quality metrics from brightness and blur variance.
 
     Args:

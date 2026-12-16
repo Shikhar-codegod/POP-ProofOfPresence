@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
+from app.models.camera import CameraCoverageType
 from app.schemas.reading import LatestReadingSummary
 
 
@@ -32,13 +33,15 @@ class AttendanceRecordResponse(BaseModel):
 
 
 class CameraResponse(BaseModel):
-    """CCTV camera profile with latest recorded telemetry reading."""
+    """CCTV camera profile with latest recorded telemetry reading and coverage metadata."""
 
     id: uuid.UUID
     name: str
     rtsp_url: str | None
     location_description: str | None
     is_active: bool
+    coverage_type: CameraCoverageType = CameraCoverageType.UNKNOWN
+    coverage_zone: str | None = None
     latest_reading: LatestReadingSummary | None = None
 
     model_config = {"from_attributes": True}
